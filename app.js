@@ -102,6 +102,17 @@ function getCandidates() {
 function clearResults() {
   $('pick-card').hidden = true;
   $('place-list').hidden = true;
+  $('ai-fallback').hidden = true;
+}
+
+// 휴대폰에서는 결과가 화면 아래에 생기므로 보이는 곳까지 스크롤한다.
+const reveal = element => element.scrollIntoView({ block: 'nearest' });
+
+// 사용자가 다른 동작을 하면 진행 중이던 AI 응답은 버린다.
+function cancelAi() {
+  nextAi();
+  $('ai-pick').disabled = getCandidates().length === 0;
+  $('ai-fallback').hidden = true;
 }
 
 function setActionsEnabled(enabled) {
@@ -222,9 +233,11 @@ function pickRandom() {
   const candidates = getCandidates();
   const { place, ignoredRecent } = pickPlace(candidates, $('exclude-recent').checked ? recent : []);
   if (!place) return;
+  cancelAi();
   $('place-list').hidden = true;
   setStatus(ignoredRecent ? MESSAGES.relaxed : `후보 ${candidates.length}곳`);
   showPick(place);
+  reveal($('pick-card'));
 }
 
 $('ai-pick').addEventListener('click', async () => {
@@ -234,6 +247,7 @@ $('ai-pick').addEventListener('click', async () => {
   if (!pool.length) return;
   const isCurrent = nextAi();
   $('ai-pick').disabled = true;
+  $('ai-fallback').hidden = true;
   setStatus('AI가 고르는 중…');
   try {
     const { place, reason } = await requestRecommendation(fetch, $('situation').value.trim(), pool);
@@ -241,8 +255,12 @@ $('ai-pick').addEventListener('click', async () => {
     $('place-list').hidden = true;
     setStatus(fresh.length ? `후보 ${pool.length}곳` : MESSAGES.relaxed);
     showPick(place, reason);
+    reveal($('pick-card'));
   } catch {
-    if (isCurrent()) setStatus(MESSAGES.aiFailed);
+    if (!isCurrent()) return;
+    setStatus(MESSAGES.aiFailed);
+    $('ai-fallback').hidden = false;
+    reveal($('ai-fallback'));
   } finally {
     if (isCurrent()) $('ai-pick').disabled = getCandidates().length === 0;
   }
@@ -250,8 +268,11 @@ $('ai-pick').addEventListener('click', async () => {
 
 $('random').addEventListener('click', pickRandom);
 $('again').addEventListener('click', pickRandom);
+$('ai-fallback').addEventListener('click', pickRandom);
 
 $('show-list').addEventListener('click', () => {
+  cancelAi();
+  setStatus(`후보 ${getCandidates().length}곳`);
   $('pick-card').hidden = true;
   $('place-list').replaceChildren(...getCandidates().map(place => {
     const item = document.createElement('li');
@@ -266,4 +287,5 @@ $('show-list').addEventListener('click', () => {
     return item;
   }));
   $('place-list').hidden = false;
+  reveal($('status'));
 });

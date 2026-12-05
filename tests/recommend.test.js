@@ -102,3 +102,21 @@ test('api errors map to status without leaking details', async () => {
     assert.doesNotMatch(JSON.stringify(await res.json()), /secret detail/);
   }
 });
+
+test('after a fallback, the answer is taken from the last text block', async () => {
+  const content = [
+    { type: 'text', text: '{"ind' },
+    { type: 'fallback' },
+    { type: 'text', text: JSON.stringify({ index: 0, reason: '대체 모델' }) },
+  ];
+  const res = await createHandler(fake({ stop_reason: 'end_turn', content }).client)(req(JSON.stringify(ok)));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { index: 0, reason: '대체 모델' });
+});
+
+test('output size and reason length are bounded', async () => {
+  const { client, calls } = fake(reply({ index: 0, reason: '가'.repeat(2000) }));
+  const res = await createHandler(client)(req(JSON.stringify(ok)));
+  assert.equal(calls[0].max_tokens, 800);
+  assert.equal((await res.json()).reason.length, 300);
+});

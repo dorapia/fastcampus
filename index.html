@@ -16,7 +16,48 @@
     </nav>
 
     <section id="tab-nearby">
-      <p class="hint">준비 중이에요.</p>
+      <div class="row">
+        <button type="button" id="locate">📍 내 위치</button>
+      </div>
+      <form id="spot-form" class="row">
+        <input id="spot-input" placeholder="장소 검색 (예: 강남역)" aria-label="장소 검색" autocomplete="off">
+        <button type="submit">검색</button>
+      </form>
+      <ul id="spot-list" class="list"></ul>
+      <p id="center-label" class="hint">기준 위치를 먼저 정해 주세요.</p>
+
+      <fieldset class="chips">
+        <legend>거리</legend>
+        <label><input type="radio" name="radius" value="300"><span>300m</span></label>
+        <label><input type="radio" name="radius" value="500" checked><span>500m</span></label>
+        <label><input type="radio" name="radius" value="1000"><span>1km</span></label>
+      </fieldset>
+      <fieldset class="chips">
+        <legend>종류</legend>
+        <label><input type="checkbox" id="type-all" checked><span>전체</span></label>
+        <label><input type="checkbox" name="type" value="한식"><span>한식</span></label>
+        <label><input type="checkbox" name="type" value="중식"><span>중식</span></label>
+        <label><input type="checkbox" name="type" value="일식"><span>일식</span></label>
+        <label><input type="checkbox" name="type" value="양식"><span>양식</span></label>
+        <label><input type="checkbox" name="type" value="분식"><span>분식</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="exclude-recent" checked> 최근에 뽑힌 곳 제외</label>
+
+      <div class="row">
+        <button type="button" id="random" class="primary" disabled>🎲 랜덤 1곳</button>
+        <button type="button" id="show-list" disabled>목록 보기</button>
+      </div>
+      <p id="status" class="hint" role="status"></p>
+
+      <div id="pick-card" class="result" aria-live="polite" hidden>
+        <div id="pick-name"></div>
+        <div id="pick-info" class="hint"></div>
+        <div class="row">
+          <a id="pick-link" class="button" target="_blank" rel="noopener">지도에서 보기</a>
+          <button type="button" id="again">다시 고르기</button>
+        </div>
+      </div>
+      <ul id="place-list" class="list" hidden></ul>
     </section>
 
     <section id="tab-menu" hidden>

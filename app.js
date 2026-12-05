@@ -1,9 +1,12 @@
 import { loadList, saveList } from './lib/store.js';
 import { addMenu, removeMenu, pickOne } from './lib/menu.js';
+import { filterByTypes, pickPlace, pushRecent } from './lib/places-core.js';
+import { createLatest } from './lib/latest.js';
+import { getMyLocation, searchSpots, searchRestaurants } from './places.js';
 
 const $ = id => document.getElementById(id);
 
-export function safeStorage() {
+function safeStorage() {
   try {
     return window.localStorage;
   } catch {
@@ -65,3 +68,174 @@ $('menu-pick').addEventListener('click', () => {
 });
 
 renderMenus();
+
+/* 주변 식당 */
+const RECENT_KEY = 'lunch.recent';
+const MESSAGES = {
+  noLocation: '위치를 알 수 없어요. 장소를 검색해 주세요.',
+  empty: '조건에 맞는 식당이 없어요. 거리나 종류를 넓혀 보세요.',
+  failed: '지도 검색에 실패했어요. 잠시 후 다시 시도해 주세요.',
+  noKey: '지도를 쓰려면 config.js에 카카오 JavaScript 키를 넣어 주세요.',
+  relaxed: '모두 최근에 뽑힌 곳이라 다시 포함했어요.',
+};
+const nextSearch = createLatest(); // 기준 위치·거리 검색
+const nextSpots = createLatest(); // 장소 이름 검색
+
+let center = null;
+let places = [];
+let recent = loadList(safeStorage(), RECENT_KEY);
+
+const setStatus = text => { $('status').textContent = text; };
+const errorMessage = error => (error.message === 'no-key' ? MESSAGES.noKey : MESSAGES.failed);
+const radius = () => Number(document.querySelector('input[name="radius"]:checked').value);
+const selectedTypes = () => [...document.querySelectorAll('input[name="type"]:checked')].map(input => input.value);
+const placeInfo = place => `${place.category.split('>').pop().trim()} · ${place.distance}m`;
+const mapUrl = place => place.url.replace(/^http:/, 'https:');
+
+function getCandidates() {
+  return filterByTypes(places, selectedTypes());
+}
+
+function clearResults() {
+  $('pick-card').hidden = true;
+  $('place-list').hidden = true;
+}
+
+function setActionsEnabled(enabled) {
+  $('random').disabled = !enabled;
+  $('show-list').disabled = !enabled;
+}
+
+function refresh() {
+  clearResults();
+  const count = getCandidates().length;
+  setActionsEnabled(count > 0);
+  setStatus(count ? `후보 ${count}곳` : MESSAGES.empty);
+}
+
+function showCenter() {
+  $('center-label').textContent = center ? `기준 위치: ${center.label}` : '기준 위치를 먼저 정해 주세요.';
+}
+
+function resetPlaces() {
+  places = [];
+  clearResults();
+  setActionsEnabled(false);
+}
+
+async function load() {
+  if (!center) return;
+  const isCurrent = nextSearch();
+  resetPlaces();
+  setStatus('주변 식당을 찾는 중…');
+  try {
+    const found = await searchRestaurants(center, radius());
+    if (!isCurrent()) return;
+    places = found;
+    refresh();
+  } catch (error) {
+    if (isCurrent()) setStatus(errorMessage(error));
+  }
+}
+
+function setCenter(next) {
+  center = next;
+  showCenter();
+  nextSpots();
+  $('spot-list').replaceChildren();
+  load();
+}
+
+$('locate').addEventListener('click', async () => {
+  const isCurrent = nextSearch();
+  nextSpots();
+  center = null;
+  showCenter();
+  resetPlaces();
+  setStatus('위치를 확인하는 중…');
+  try {
+    const position = await getMyLocation();
+    if (isCurrent()) setCenter({ ...position, label: '내 위치' });
+  } catch {
+    if (isCurrent()) setStatus(MESSAGES.noLocation);
+  }
+});
+
+$('spot-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const keyword = $('spot-input').value.trim();
+  if (!keyword) return;
+  const isCurrent = nextSpots();
+  $('spot-list').replaceChildren();
+  try {
+    const spots = await searchSpots(keyword);
+    if (!isCurrent()) return;
+    if (!spots.length) setStatus('검색된 장소가 없어요. 다른 이름으로 검색해 보세요.');
+    $('spot-list').replaceChildren(...spots.map(spot => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'spot';
+      button.textContent = `${spot.name} (${spot.address})`;
+      button.addEventListener('click', () => setCenter({ lat: spot.lat, lng: spot.lng, label: spot.name }));
+      item.append(button);
+      return item;
+    }));
+  } catch (error) {
+    if (isCurrent()) setStatus(errorMessage(error));
+  }
+});
+
+for (const input of document.querySelectorAll('input[name="radius"]')) {
+  input.addEventListener('change', () => load());
+}
+
+function typesChanged() {
+  $('type-all').checked = selectedTypes().length === 0;
+  if (places.length) refresh();
+}
+$('type-all').addEventListener('change', () => {
+  for (const input of document.querySelectorAll('input[name="type"]')) input.checked = false;
+  typesChanged();
+});
+for (const input of document.querySelectorAll('input[name="type"]')) {
+  input.addEventListener('change', typesChanged);
+}
+
+function showPick(place) {
+  recent = pushRecent(recent, place.id);
+  saveList(safeStorage(), RECENT_KEY, recent);
+  $('pick-name').textContent = place.name;
+  $('pick-info').textContent = placeInfo(place);
+  $('pick-link').href = mapUrl(place);
+  $('pick-card').hidden = false;
+}
+
+function pickRandom() {
+  const candidates = getCandidates();
+  const { place, ignoredRecent } = pickPlace(candidates, $('exclude-recent').checked ? recent : []);
+  if (!place) return;
+  $('place-list').hidden = true;
+  setStatus(ignoredRecent ? MESSAGES.relaxed : `후보 ${candidates.length}곳`);
+  showPick(place);
+}
+
+$('random').addEventListener('click', pickRandom);
+$('again').addEventListener('click', pickRandom);
+
+$('show-list').addEventListener('click', () => {
+  $('pick-card').hidden = true;
+  $('place-list').replaceChildren(...getCandidates().map(place => {
+    const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = `${place.name} · ${placeInfo(place)}`;
+    const link = document.createElement('a');
+    link.href = mapUrl(place);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = '지도';
+    item.append(label, link);
+    return item;
+  }));
+  $('place-list').hidden = false;
+});

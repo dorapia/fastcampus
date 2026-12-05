@@ -21,3 +21,17 @@ input { flex: 1; min-width: 0; }
 .hint { color: var(--muted); font-size: 14px; }
 .result { background: var(--card); border: 2px solid var(--accent); border-radius: 14px; padding: 16px; font-size: 20px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 #tab-menu > .primary { width: 100%; }
+fieldset { border: 0; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.chips label { position: relative; }
+.chips input { position: absolute; opacity: 0; }
+.chips span { display: block; border: 1px solid var(--line); border-radius: 999px; background: var(--card); padding: 6px 12px; cursor: pointer; }
+.chips input:checked + span { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.chips input:focus-visible + span { outline: 2px solid var(--accent); }
+.check { display: flex; align-items: center; gap: 6px; }
+.check input { flex: none; }
+.row > button:not(.primary) { flex: 1; }
+.list a { color: var(--accent); flex: none; }
+.list li button.spot { flex: 1; text-align: left; font-size: 15px; }
+a.button { flex: 1; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.result .row { font-size: 16px; font-weight: 400; margin-bottom: 0; }

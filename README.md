@@ -6,7 +6,7 @@
 
 - Node.js
 - 카카오디벨로퍼스 **JavaScript 키** (주변 식당 검색)
-- Claude Console **API 키** (AI 추천, 배포 환경에서만 사용)
+- Claude Console **API 키** (AI 추천)
 
 ## 로컬에서 실행
 
@@ -20,7 +20,13 @@ node scripts/serve.mjs
 
 브라우저에서 http://localhost:4173 을 엽니다.
 
-로컬 서버는 화면만 제공합니다. AI 추천(`/api/recommend`)은 Vercel에 배포한 주소에서 동작합니다.
+로컬에서 AI 추천을 쓰려면 프로젝트 폴더의 `.env` 파일에 키를 넣고 서버를 다시 시작합니다.
+
+```
+ANTHROPIC_API_KEY=발급받은_키
+```
+
+`.env`는 git에 올라가지 않습니다. 배포한 주소에서는 `.env`를 쓰지 않으므로 Vercel 환경 변수를 따로 등록해야 합니다.
 
 ## 테스트
 

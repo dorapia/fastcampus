@@ -3,6 +3,7 @@ import { addMenu, removeMenu, pickOne } from './lib/menu.js';
 import { filterByTypes, pickPlace, pushRecent } from './lib/places-core.js';
 import { createLatest } from './lib/latest.js';
 import { getMyLocation, searchSpots, searchRestaurants } from './places.js';
+import { requestRecommendation } from './lib/ai-client.js';
 
 const $ = id => document.getElementById(id);
 
@@ -77,9 +78,11 @@ const MESSAGES = {
   failed: '지도 검색에 실패했어요. 잠시 후 다시 시도해 주세요.',
   noKey: '지도를 쓰려면 config.js에 카카오 JavaScript 키를 넣어 주세요.',
   relaxed: '모두 최근에 뽑힌 곳이라 다시 포함했어요.',
+  aiFailed: 'AI 추천에 실패했어요. 랜덤으로 골라볼까요?',
 };
 const nextSearch = createLatest(); // 기준 위치·거리 검색
 const nextSpots = createLatest(); // 장소 이름 검색
+const nextAi = createLatest(); // AI 추천 요청
 
 let center = null;
 let places = [];
@@ -102,6 +105,8 @@ function clearResults() {
 }
 
 function setActionsEnabled(enabled) {
+  nextAi(); // 조건이 바뀌면 진행 중이던 AI 응답은 버린다
+  $('ai-pick').disabled = !enabled;
   $('random').disabled = !enabled;
   $('show-list').disabled = !enabled;
 }
@@ -202,12 +207,14 @@ for (const input of document.querySelectorAll('input[name="type"]')) {
   input.addEventListener('change', typesChanged);
 }
 
-function showPick(place) {
+function showPick(place, reason = '') {
   recent = pushRecent(recent, place.id);
   saveList(safeStorage(), RECENT_KEY, recent);
   $('pick-name').textContent = place.name;
   $('pick-info').textContent = placeInfo(place);
   $('pick-link').href = mapUrl(place);
+  $('pick-reason').textContent = reason;
+  $('pick-reason').hidden = !reason;
   $('pick-card').hidden = false;
 }
 
@@ -219,6 +226,27 @@ function pickRandom() {
   setStatus(ignoredRecent ? MESSAGES.relaxed : `후보 ${candidates.length}곳`);
   showPick(place);
 }
+
+$('ai-pick').addEventListener('click', async () => {
+  const candidates = getCandidates();
+  const fresh = $('exclude-recent').checked ? candidates.filter(place => !recent.includes(place.id)) : candidates;
+  const pool = fresh.length ? fresh : candidates;
+  if (!pool.length) return;
+  const isCurrent = nextAi();
+  $('ai-pick').disabled = true;
+  setStatus('AI가 고르는 중…');
+  try {
+    const { place, reason } = await requestRecommendation(fetch, $('situation').value.trim(), pool);
+    if (!isCurrent()) return;
+    $('place-list').hidden = true;
+    setStatus(fresh.length ? `후보 ${pool.length}곳` : MESSAGES.relaxed);
+    showPick(place, reason);
+  } catch {
+    if (isCurrent()) setStatus(MESSAGES.aiFailed);
+  } finally {
+    if (isCurrent()) $('ai-pick').disabled = getCandidates().length === 0;
+  }
+});
 
 $('random').addEventListener('click', pickRandom);
 $('again').addEventListener('click', pickRandom);

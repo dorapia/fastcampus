@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>점심 뭐 먹지</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>점심 뭐 먹지</h1>
+    <nav class="tabs">
+      <button type="button" data-tab="nearby" aria-pressed="true">주변 식당</button>
+      <button type="button" data-tab="menu" aria-pressed="false">내 메뉴 뽑기</button>
+    </nav>
+
+    <section id="tab-nearby">
+      <p class="hint">준비 중이에요.</p>
+    </section>
+
+    <section id="tab-menu" hidden>
+      <form id="menu-form" class="row">
+        <input id="menu-input" maxlength="30" placeholder="메뉴 이름 (예: 김치찌개)" aria-label="메뉴 이름" autocomplete="off">
+        <button type="submit">추가</button>
+      </form>
+      <ul id="menu-list" class="list"></ul>
+      <p id="menu-empty" class="hint">먼저 메뉴를 추가해 주세요.</p>
+      <button type="button" id="menu-pick" class="primary">🎲 하나 뽑기</button>
+      <p id="menu-result" class="result" aria-live="polite" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

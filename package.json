@@ -1,0 +1,8 @@
+{
+  "name": "lunch-picker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,5 +1,6 @@
 import { KAKAO_JS_KEY } from './config.js';
 import { toPlace } from './lib/places-core.js';
+import { getPosition } from './lib/location.js';
 
 let loading = null;
 
@@ -20,16 +21,7 @@ export function loadKakao() {
   return loading;
 }
 
-export function getMyLocation() {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('unsupported'));
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
-      reject,
-      { timeout: 10_000 },
-    );
-  });
-}
+export const getMyLocation = () => getPosition(navigator.geolocation);
 
 // 카카오 검색 콜백을 Promise로 바꾼다. 결과 없음은 빈 배열이다.
 function search(run) {

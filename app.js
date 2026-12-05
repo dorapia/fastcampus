@@ -4,6 +4,7 @@ import { filterByTypes, pickPlace, pushRecent } from './lib/places-core.js';
 import { createLatest } from './lib/latest.js';
 import { getMyLocation, searchSpots, searchRestaurants } from './places.js';
 import { requestRecommendation } from './lib/ai-client.js';
+import { locationMessage } from './lib/location.js';
 
 const $ = id => document.getElementById(id);
 
@@ -73,7 +74,6 @@ renderMenus();
 /* 주변 식당 */
 const RECENT_KEY = 'lunch.recent';
 const MESSAGES = {
-  noLocation: '위치를 알 수 없어요. 장소를 검색해 주세요.',
   empty: '조건에 맞는 식당이 없어요. 거리나 종류를 넓혀 보세요.',
   failed: '지도 검색에 실패했어요. 잠시 후 다시 시도해 주세요.',
   noKey: '지도를 쓰려면 config.js에 카카오 JavaScript 키를 넣어 주세요.',
@@ -89,6 +89,11 @@ let places = [];
 let recent = loadList(safeStorage(), RECENT_KEY);
 
 const setStatus = text => { $('status').textContent = text; };
+// 위치 안내는 누른 버튼 바로 아래에 보여준다.
+function setLocateStatus(text = '') {
+  $('locate-status').textContent = text;
+  $('locate-status').hidden = !text;
+}
 const errorMessage = error => (error.message === 'no-key' ? MESSAGES.noKey : MESSAGES.failed);
 const radius = () => Number(document.querySelector('input[name="radius"]:checked').value);
 const selectedTypes = () => [...document.querySelectorAll('input[name="type"]:checked')].map(input => input.value);
@@ -157,6 +162,7 @@ async function load() {
 function setCenter(next) {
   center = next;
   showCenter();
+  setLocateStatus();
   nextSpots();
   $('spot-list').replaceChildren();
   load();
@@ -168,12 +174,13 @@ $('locate').addEventListener('click', async () => {
   center = null;
   showCenter();
   resetPlaces();
-  setStatus('위치를 확인하는 중…');
+  setStatus('');
+  setLocateStatus('위치를 확인하는 중…');
   try {
     const position = await getMyLocation();
     if (isCurrent()) setCenter({ ...position, label: '내 위치' });
-  } catch {
-    if (isCurrent()) setStatus(MESSAGES.noLocation);
+  } catch (error) {
+    if (isCurrent()) setLocateStatus(locationMessage(error));
   }
 });
 

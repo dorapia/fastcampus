@@ -1,0 +1,7 @@
+node_modules/
+archive/
+.env*
+.vercel/
+.claude/
+.superpowers/
+.DS_Store

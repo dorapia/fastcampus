@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>점심 뭐 먹지</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>점심 뭐 먹지</h1>
+    <nav class="tabs">
+      <button type="button" data-tab="nearby" aria-pressed="true">주변 식당</button>
+      <button type="button" data-tab="menu" aria-pressed="false">내 메뉴 뽑기</button>
+    </nav>
+
+    <section id="tab-nearby">
+      <div class="row">
+        <button type="button" id="locate">📍 내 위치</button>
+      </div>
+      <p id="locate-status" class="hint" role="status" hidden></p>
+      <form id="spot-form" class="row">
+        <input id="spot-input" placeholder="장소 검색 (예: 강남역)" aria-label="장소 검색" autocomplete="off">
+        <button type="submit">검색</button>
+      </form>
+      <ul id="spot-list" class="list"></ul>
+      <p id="center-label" class="hint">기준 위치를 먼저 정해 주세요.</p>
+
+      <fieldset class="chips">
+        <legend>거리</legend>
+        <label><input type="radio" name="radius" value="300"><span>300m</span></label>
+        <label><input type="radio" name="radius" value="500" checked><span>500m</span></label>
+        <label><input type="radio" name="radius" value="1000"><span>1km</span></label>
+      </fieldset>
+      <fieldset class="chips">
+        <legend>종류</legend>
+        <label><input type="checkbox" id="type-all" checked><span>전체</span></label>
+        <label><input type="checkbox" name="type" value="한식"><span>한식</span></label>
+        <label><input type="checkbox" name="type" value="중식"><span>중식</span></label>
+        <label><input type="checkbox" name="type" value="일식"><span>일식</span></label>
+        <label><input type="checkbox" name="type" value="양식"><span>양식</span></label>
+        <label><input type="checkbox" name="type" value="분식"><span>분식</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="exclude-recent" checked> 최근에 뽑힌 곳 제외</label>
+
+      <div class="row">
+        <button type="button" id="random" class="primary" disabled>🎲 랜덤 1곳</button>
+        <button type="button" id="show-list" disabled>목록 보기</button>
+      </div>
+      <div class="ai">
+        <label for="situation" class="hint">상황을 적어주세요 (선택)</label>
+        <textarea id="situation" maxlength="200" rows="2" placeholder="예: 비 오고 어제 짬뽕 먹었어"></textarea>
+        <button type="button" id="ai-pick" class="primary" disabled>✨ AI 추천 받기</button>
+        <p class="hint">적은 내용은 Claude API로 전송돼요. 좌표와 주소는 보내지 않아요.</p>
+      </div>
+      <p id="status" class="hint" role="status"></p>
+      <button type="button" id="ai-fallback" class="wide" hidden>🎲 랜덤으로 고르기</button>
+
+      <div id="pick-card" class="result" aria-live="polite" hidden>
+        <div id="pick-name"></div>
+        <div id="pick-info" class="hint"></div>
+        <div class="row">
+          <a id="pick-link" class="button" target="_blank" rel="noopener">지도에서 보기</a>
+          <button type="button" id="again">다시 고르기</button>
+        </div>
+        <p id="pick-reason" class="reason" hidden></p>
+        <p class="hint">가게 정보는 지도에서 확인하세요.</p>
+      </div>
+      <ul id="place-list" class="list" hidden></ul>
+    </section>
+
+    <section id="tab-menu" hidden>
+      <form id="menu-form" class="row">
+        <input id="menu-input" maxlength="30" placeholder="메뉴 이름 (예: 김치찌개)" aria-label="메뉴 이름" autocomplete="off">
+        <button type="submit">추가</button>
+      </form>
+      <ul id="menu-list" class="list"></ul>
+      <p id="menu-empty" class="hint">먼저 메뉴를 추가해 주세요.</p>
+      <button type="button" id="menu-pick" class="primary">🎲 하나 뽑기</button>
+      <p id="menu-result" class="result" aria-live="polite" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

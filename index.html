@@ -10,7 +10,7 @@
 <body>
   <main>
     <h1>점심 뭐 먹지</h1>
-    <nav class="tabs">
+    <nav class="tabs" id="tabs">
       <button type="button" data-tab="nearby" aria-pressed="true">주변 식당</button>
       <button type="button" data-tab="menu" aria-pressed="false">내 메뉴 뽑기</button>
     </nav>
@@ -43,31 +43,42 @@
         <label><input type="checkbox" name="type" value="분식"><span>분식</span></label>
       </fieldset>
       <label class="check"><input type="checkbox" id="exclude-recent" checked> 최근에 뽑힌 곳 제외</label>
+      <fieldset class="chips">
+        <legend>추천 개수</legend>
+        <label><input type="radio" name="count" value="1" checked><span>1곳</span></label>
+        <label><input type="radio" name="count" value="3"><span>3곳</span></label>
+        <label><input type="radio" name="count" value="5"><span>5곳</span></label>
+      </fieldset>
 
-      <div class="row">
-        <button type="button" id="random" class="primary" disabled>🎲 랜덤 1곳</button>
-        <button type="button" id="show-list" disabled>목록 보기</button>
-      </div>
       <div class="ai">
         <label for="situation" class="hint">상황을 적어주세요 (선택)</label>
-        <textarea id="situation" maxlength="200" rows="2" placeholder="예: 비 오고 어제 짬뽕 먹었어"></textarea>
-        <button type="button" id="ai-pick" class="primary" disabled>✨ AI 추천 받기</button>
-        <p class="hint">적은 내용은 Claude API로 전송돼요. 좌표와 주소는 보내지 않아요.</p>
+        <textarea id="situation" maxlength="200" rows="2" placeholder="예: 비 오고 어제 짬뽕 먹었어, 혼밥하기 좋은 곳"></textarea>
+        <p class="hint">상황을 적고 <b>목록 보기</b>를 누르면 조건에 맞는 곳만 AI가 골라 보여줘요. 적은 내용과 가게 이름·업종·거리만 Claude API로 전송되고, 좌표와 주소는 보내지 않아요.</p>
       </div>
+      <div class="row">
+        <button type="button" id="random" disabled>🎲 랜덤 뽑기</button>
+        <button type="button" id="show-list" disabled>목록 보기</button>
+      </div>
+      <button type="button" id="ai-pick" class="primary wide-primary" disabled>✨ AI 추천 받기</button>
       <p id="status" class="hint" role="status"></p>
       <button type="button" id="ai-fallback" class="wide" hidden>🎲 랜덤으로 고르기</button>
 
-      <div id="pick-card" class="result" aria-live="polite" hidden>
-        <div id="pick-name"></div>
-        <div id="pick-info" class="hint"></div>
+      <section id="results" class="results" aria-live="polite" hidden>
+        <h2 id="results-title"></h2>
+        <ul id="result-list" class="cards"></ul>
         <div class="row">
-          <a id="pick-link" class="button" target="_blank" rel="noopener">지도에서 보기</a>
-          <button type="button" id="again">다시 고르기</button>
+          <button type="button" id="again" hidden>다시 고르기</button>
+          <button type="button" id="share" class="primary">🔗 공유하고 투표받기</button>
         </div>
-        <p id="pick-reason" class="reason" hidden></p>
-        <p class="hint">가게 정보는 지도에서 확인하세요.</p>
-      </div>
-      <ul id="place-list" class="list" hidden></ul>
+        <div id="share-box" hidden>
+          <p id="share-status" class="hint" role="status"></p>
+          <div class="row">
+            <input id="share-url" readonly aria-label="공유 링크">
+            <button type="button" id="share-copy">복사</button>
+          </div>
+        </div>
+        <p class="hint">별점·메뉴·영업시간은 카카오맵에서 확인하세요.</p>
+      </section>
     </section>
 
     <section id="tab-menu" hidden>
@@ -79,6 +90,17 @@
       <p id="menu-empty" class="hint">먼저 메뉴를 추가해 주세요.</p>
       <button type="button" id="menu-pick" class="primary">🎲 하나 뽑기</button>
       <p id="menu-result" class="result" aria-live="polite" hidden></p>
+    </section>
+    <section id="shared" hidden>
+      <h2 id="shared-title"></h2>
+      <p id="shared-info" class="hint" role="status"></p>
+      <ul id="shared-list" class="cards"></ul>
+      <div class="row">
+        <button type="button" id="shared-refresh" hidden>↻ 새로고침</button>
+        <button type="button" id="shared-copy">🔗 링크 복사</button>
+      </div>
+      <p id="shared-status" class="hint" role="status"></p>
+      <a class="button center" href="./">나도 점심 골라보기</a>
     </section>
   </main>
   <script type="module" src="app.js"></script>
